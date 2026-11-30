@@ -10,3 +10,7 @@ supplier.config.local.json
 supplier.local/
 # Dépendances du banc d'essai hors ligne (scripts/test/sync-supplier : PGlite) — jamais versionnées.
 node_modules/
+
+# Assemblage Cloudflare (scripts/cloudflare/assembler-dist.mjs) et état local de Wrangler — jamais versionnés.
+dist/
+.wrangler/

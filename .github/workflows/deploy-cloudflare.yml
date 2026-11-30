@@ -1,0 +1,145 @@
+name: Déploie dar-nur.fr sur Cloudflare (fichiers statiques)
+
+# Publie main sur Cloudflare Workers, en fichiers statiques seuls (aucun script :
+# requêtes gratuites et illimitées). GitHub Pages n'est pas concerné et continue
+# de publier main comme aujourd'hui.
+#
+# Inactif tant que la variable de dépôt CLOUDFLARE_DEPLOIEMENT n'est pas posée
+# (Settings › Secrets and variables › Actions › Variables) :
+#   absente        contrôle seul : assemblage de dist/, garde-fous, wrangler --dry-run.
+#                  Rien n'est envoyé à Cloudflare, aucun secret n'est lu.
+#   « preprod »    déploie le Worker dar-nur-preprod (workers.dev, X-Robots-Tag: noindex).
+#   « production » déploie le Worker dar-nur (dar-nur.fr, après le basculement DNS).
+# Secrets lus seulement pour déployer, dans l'environnement GitHub concerné :
+#   CLOUDFLARE_API_TOKEN (modèle « Edit Cloudflare Workers », limité au compte),
+#   CLOUDFLARE_ACCOUNT_ID.
+#
+# Déclencheurs :
+#   - push sur main : PR fusionnées et commits humains ;
+#   - workflow_run : les régénérations committent avec GITHUB_TOKEN et [skip ci],
+#     ce qui ne déclenche AUCUN workflow sur push ; leur fin, si. Quand une
+#     régénération n'a rien committé (main identique à son point de départ),
+#     rien n'est redéployé ;
+#   - workflow_dispatch : relance manuelle, même règle que ci-dessus.
+# Toujours la tête de main, jamais un ancien commit. Un seul déploiement à la
+# fois (groupe deploy-cloudflare) ; le suivant en attente reprend la tête.
+# Ce workflow ne committe jamais (contents: read) : aucune boucle possible.
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows:
+      - "Régénère les fiches produit (Supabase → HTML statique)"
+      - "Régénère la page Parfums (Supabase → HTML statique)"
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+env:
+  WRANGLER_VERSION: 4.162.0
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  controle:
+    if: github.repository == 'zaytunacouture-pixel/dar-nur'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.cible.outputs.sha }}
+      cible: ${{ steps.cible.outputs.cible }}
+      deployer: ${{ steps.cible.outputs.deployer }}
+    steps:
+      - name: Checkout de la tête de main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cible et nécessité du déploiement
+        id: cible
+        env:
+          EVENEMENT: ${{ github.event_name }}
+          DEPART_REGENERATION: ${{ github.event.workflow_run.head_sha }}
+          VARIABLE: ${{ vars.CLOUDFLARE_DEPLOIEMENT }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          case "$VARIABLE" in
+            preprod|production) cible="$VARIABLE" ;;
+            '') cible=controle ;;
+            *) echo "::error::CLOUDFLARE_DEPLOIEMENT=« $VARIABLE » : valeurs admises preprod, production ou absente"; exit 1 ;;
+          esac
+          deployer=true
+          [ "$cible" = controle ] && deployer=false
+          if [ "$EVENEMENT" = workflow_run ] && [ "$sha" = "$DEPART_REGENERATION" ]; then
+            echo "La régénération n'a rien committé (main = $sha) : rien à redéployer."
+            deployer=false
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "cible=$cible" >> "$GITHUB_OUTPUT"
+          echo "deployer=$deployer" >> "$GITHUB_OUTPUT"
+          echo "Tête de main $sha, cible $cible, déploiement $deployer."
+
+      - name: Vérifier les fiches et les titres (hors ligne)
+        run: |
+          node scripts/verify-product-pages.mjs
+          node scripts/verify-page-titles.mjs
+
+      - name: Banc des garde-fous d'assemblage
+        run: node scripts/cloudflare/test-assemblage.mjs
+
+      - name: Assembler dist/ et contrôler
+        run: node scripts/cloudflare/assembler-dist.mjs ${{ steps.cible.outputs.cible == 'preprod' && '--preprod' || '' }}
+
+      - name: Wrangler sans envoi (--dry-run)
+        run: >-
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy --dry-run
+          --config scripts/cloudflare/wrangler.jsonc
+          --env "${{ steps.cible.outputs.cible == 'preprod' && 'preprod' || '' }}"
+
+  deployer:
+    needs: controle
+    if: needs.controle.outputs.deployer == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ needs.controle.outputs.cible == 'production' && 'production-cloudflare' || 'preprod-cloudflare' }}
+    steps:
+      - name: Checkout du commit contrôlé
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.controle.outputs.sha }}
+
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Assembler dist/ et contrôler
+        run: node scripts/cloudflare/assembler-dist.mjs ${{ needs.controle.outputs.cible == 'preprod' && '--preprod' || '' }}
+
+      - name: Déployer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SHA: ${{ needs.controle.outputs.sha }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Secrets CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID absents de l'environnement : rien n'est déployé."
+            exit 1
+          fi
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy \
+            --config scripts/cloudflare/wrangler.jsonc \
+            --env "${{ needs.controle.outputs.cible == 'preprod' && 'preprod' || '' }}" \
+            --tag "${SHA:0:12}" --message "main ${SHA}"
