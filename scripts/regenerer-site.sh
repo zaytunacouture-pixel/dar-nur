@@ -4,7 +4,11 @@
 # regenerate-parfums.yml (secours manuel), tous deux dans le groupe de concurrence
 # « regenerate-site » : une seule exécution à la fois.
 #
-# Ordre fixe des générateurs (chacun lit Supabase, aucun n'écrit en base) :
+# 0. instantané du catalogue data/catalogue.json : SEULE lecture de Supabase (4 requêtes),
+#    copie locale des nouvelles images (assets/catalogue/) ; si Supabase ne répond pas,
+#    l'instantané précédent est réutilisé (voir scripts/instantane-catalogue.mjs)
+#
+# Ordre fixe des générateurs (chacun lit data/catalogue.json, aucun n'écrit en base) :
 #   1. fiches produit /{slug}/ + sitemap.xml (base)
 #   2. blocs AUTO des pages catégories
 #   3. blocs AUTO de idees-cadeaux/
@@ -12,6 +16,8 @@
 #      doit jamais être publiée avant la fiche vers laquelle elle pointe ; complète
 #      aussi sitemap.xml
 #   5. index de recherche data/search-index.json
+#   6. filet de sécurité : toute URL d'image Supabase ayant une copie locale est
+#      remplacée (scripts/localiser-images.mjs)
 #
 # Publication : si main a avancé pendant la génération, on ne rebase PAS des fichiers
 # générés devenus obsolètes (un rebase de sitemap.xml peut entrer en conflit). On
@@ -19,7 +25,7 @@
 # Une exécution qui ne change rien ne committe rien.
 #
 # Variables : EVENEMENT (github.event_name ; « schedule » = rattrapage planifié),
-# PARFUMS_SUPABASE_URL / PARFUMS_SUPABASE_KEY (générateur Parfums),
+# DN_OUTILS (dossier où sharp est installé, hors du dépôt),
 # REMOTE (défaut origin), BRANCHE (défaut main), TENTATIVES (défaut 5).
 set -euo pipefail
 
@@ -29,11 +35,13 @@ TENTATIVES="${TENTATIVES:-5}"
 EVENEMENT="${EVENEMENT:-manuel}"
 
 generer() {
+  node scripts/instantane-catalogue.mjs
   node scripts/generate-product-pages.mjs
   node scripts/generate-category-pages.mjs
   node scripts/generate-gift-page.mjs
   node scripts/generate-parfums.mjs
   node scripts/generate-search-index.mjs
+  node scripts/localiser-images.mjs
 }
 
 resume() {

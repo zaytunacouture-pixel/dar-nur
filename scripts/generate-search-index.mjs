@@ -29,57 +29,25 @@
 // Aucune dépendance npm : fetch natif de Node (>=18).
 
 import { readFile, writeFile } from 'node:fs/promises';
+import { produitsActifs, categories, parOrdreEtSlug } from './lib/catalogue.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const CONFIG_PATH = new URL('js/config.js', ROOT);
 const OUTPUT_PATH = new URL('data/search-index.json', ROOT);
-const PAGE_SIZE = 1000; // limite de lignes par réponse PostgREST (max_rows Supabase)
 
 function log(msg) { console.log(msg); }
 
-async function loadSupabaseCreds() {
-  const raw = await readFile(CONFIG_PATH, 'utf8');
-  const urlMatch = raw.match(/SUPABASE_URL\s*=\s*'([^']+)'/);
-  const keyMatch = raw.match(/SUPABASE_ANON\s*=\s*'([^']+)'/);
-  if (!urlMatch || !keyMatch) {
-    throw new Error('Impossible de lire SUPABASE_URL/SUPABASE_ANON depuis js/config.js');
-  }
-  return { url: urlMatch[1], key: keyMatch[1] };
+// Données : instantané partagé data/catalogue.json (scripts/instantane-catalogue.mjs),
+// plus aucune lecture directe de Supabase (plan B, incident du 29/11/2026). Même
+// ordre qu'avant : sort_order puis slug. Les images y sont déjà des chemins
+// locaux (assets/catalogue/…) quand une copie existe ; imgBase ne sert plus
+// qu'aux images encore servies par le bucket.
+async function fetchActiveProducts() {
+  return (await produitsActifs()).slice().sort(parOrdreEtSlug);
 }
 
-async function fetchJson(url, creds, range) {
-  const headers = { apikey: creds.key, Authorization: `Bearer ${creds.key}` };
-  if (range) headers.Range = range;
-  const res = await fetch(url, { headers });
-  if (!res.ok && res.status !== 206) {
-    throw new Error(`Supabase a répondu ${res.status} ${res.statusText} (${url})`);
-  }
-  return res.json();
-}
-
-// Pagination par en-tête Range : les autres générateurs lisent tout d'un coup,
-// ce qui plafonne silencieusement à 1000 lignes. L'index doit suivre un
-// catalogue de plusieurs milliers de produits, donc on boucle jusqu'à une
-// page incomplète.
-async function fetchActiveProducts(creds) {
-  const select = [
-    'slug', 'name', 'brand', 'brand_slug', 'category_id', 'tagline', 'description',
-    'benefits', 'composition', 'provenance', 'weight', 'volume', 'price_value',
-    'images', 'coming_soon', 'sort_order', 'product_variants(name,active)',
-  ].join(',');
-  const base = `${creds.url}/rest/v1/products?select=${select}&active=eq.true&order=sort_order.asc,slug.asc`;
-  const all = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const page = await fetchJson(base, creds, `${from}-${from + PAGE_SIZE - 1}`);
-    all.push(...page);
-    if (page.length < PAGE_SIZE) break;
-  }
-  return all;
-}
-
-async function fetchCategories(creds) {
-  const url = `${creds.url}/rest/v1/categories?select=id,label,filter_label&active=eq.true&order=sort_order.asc`;
-  return fetchJson(url, creds);
+async function fetchCategories() {
+  return (await categories()).filter(c => c.active !== false);
 }
 
 // Normalisation partagée avec js/search.js (même contrat, dupliqué
@@ -163,12 +131,12 @@ function serialize(index) {
 }
 
 async function main() {
-  const creds = await loadSupabaseCreds();
-  const imgBase = `${creds.url}/storage/v1/object/public/product-images/`;
+  const { url } = (await readFile(CONFIG_PATH, 'utf8')).match(/SUPABASE_URL\s*=\s*'(?<url>[^']+)'/).groups;
+  const imgBase = `${url}/storage/v1/object/public/product-images/`;
 
   const [products, categories] = await Promise.all([
-    fetchActiveProducts(creds),
-    fetchCategories(creds),
+    fetchActiveProducts(),
+    fetchCategories(),
   ]);
 
   if (!products.length) {

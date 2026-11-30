@@ -1,0 +1,500 @@
+{
+ "brands/gulf-collection/gulf-collection-1789670768920.png": {
+  "etag": "8546facf00f9c7a5aa4fb8f4e95f1f63",
+  "w": 1254,
+  "h": 1254,
+  "source": "original"
+ },
+ "brands/khair/khair-1784562011144.png": {
+  "etag": "5aeb4e18862b2fbea769ffb19ab1b49c",
+  "w": 1536,
+  "h": 1024,
+  "source": "original"
+ },
+ "brands/lattafa/lattafa-1784562566772.png": {
+  "etag": "99bcd8c00de0def99cbc25d65535d862",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "brands/lecode/lecode-1784560715885.png": {
+  "etag": "6f95592b6039b8fc533033cf4d33f63e",
+  "w": 225,
+  "h": 225,
+  "source": "original"
+ },
+ "offers/collection-prestige-nila/collection-prestige-nila-v2.webp": {
+  "etag": "18bf47c5c38020c1706d1580e9154c92",
+  "w": 800,
+  "h": 600,
+  "source": "derive-astro"
+ },
+ "offers/l-elegance-dans-chaque-couleur/l-elegance-dans-chaque-couleur-v2.webp": {
+  "etag": "e88d1ab2f7a4f00880134728ded8e1ac",
+  "w": 800,
+  "h": 600,
+  "source": "derive-astro"
+ },
+ "offers/pack-rituel-louban-eclat-purete/pack-rituel-louban-eclat-purete-v2.webp": {
+  "etag": "23fe9990169a8f41b2e8b75d29ab2a8e",
+  "w": 800,
+  "h": 600,
+  "source": "derive-astro"
+ },
+ "products/ambre-nomade/ambre-nomade-1789716096015-1.jpeg": {
+  "etag": "f8faf486e6a0d15d212bed870d17c7b2",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/blvd-haussmann/blvd-haussmann-1793269976614-1.webp": {
+  "etag": "ce5ed975a9b7ac5e0b21e4dc1934b56c",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/blvd-haussmann/blvd-haussmann-1793269977076-2.webp": {
+  "etag": "f3214980999890108489307e31284fc3",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/blvd-haussmann/blvd-haussmann-1793269977279-3.webp": {
+  "etag": "161a72c7a1983fb670f3c9331e309964",
+  "w": 1600,
+  "h": 1600,
+  "source": "original"
+ },
+ "products/blvd-haussmann/blvd-haussmann-officiel-maison-fragranza-1.jpg": {
+  "etag": "a409705aff836476160702da112fc839",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/blvd-haussmann/blvd-haussmann-officiel-maison-fragranza-2.jpg": {
+  "etag": "d0ea4059c8d3c7523a0faecd7e4a4e44",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/charnel-absolu/charnel-absolu-1793268130071-1.webp": {
+  "etag": "cf2dd0678b9dd18f2eb1fb2c639476d2",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/charnel-absolu/charnel-absolu-1793268130570-2.webp": {
+  "etag": "92464f56ee698c325c28716b837d4aa7",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/charnel-absolu/charnel-absolu-1793268130759-3.webp": {
+  "etag": "412447672646f8d945fb06f90d0882e6",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/charnel-absolu/charnel-absolu-1793268130937-4.webp": {
+  "etag": "17a8e153f4ca0a21b5db6d7c232a124d",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/charnel-absolu/charnel-absolu-1793268131129-5.webp": {
+  "etag": "0bb3a3356248b3cdf431e599bb87b5ab",
+  "w": 1000,
+  "h": 1000,
+  "source": "original"
+ },
+ "products/charnel-absolu/charnel-absolu-officiel-maison-fragranza-1.jpg": {
+  "etag": "87c74088626db4dbd13ffd65bb0f2506",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/charnel-absolu/charnel-absolu-officiel-maison-fragranza-2.png": {
+  "etag": "a6a6998ee2f29e33ad4cbe9b058b44ee",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/cocktail-marakuja/cocktail-marakuja-1789671382298-1.jpeg": {
+  "etag": "49ceeb61373a812631f79e30831ae66c",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/coco-powdery/coco-powdery-1789671611075-1.jpeg": {
+  "etag": "d3b79d348652906e1a15f555485d918f",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/coeur-blanc/coeur-blanc-1793269962724-1.webp": {
+  "etag": "bc4e614fda142bc37ee9b60b33675a1c",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/coeur-blanc/coeur-blanc-1793269963063-2.webp": {
+  "etag": "15b8771dbb65ee314dfd42a00a9fb626",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/coeur-blanc/coeur-blanc-1793269963247-3.webp": {
+  "etag": "9029378e19a3e8e6c275b3710587e8a6",
+  "w": 1600,
+  "h": 1600,
+  "source": "original"
+ },
+ "products/coeur-blanc/coeur-blanc-officiel-maison-fragranza-1.jpg": {
+  "etag": "75b97670e8992a6bb050977d4bb10cee",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/coeur-blanc/coeur-blanc-officiel-maison-fragranza-2.jpg": {
+  "etag": "c5bf1ed665543a3d3201408b36a173ca",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/dn-miel-nigelle-hibiscus/dn-miel-nigelle-hibiscus-1788557857491-1-v2.webp": {
+  "etag": "5ac5a0b84f936f6a4dfcf6e690ea72ad",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/double-creme/double-creme-1789670857592-1.jpeg": {
+  "etag": "ef4cc032a80bf94dd0b7a17ffa0fb5c0",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/fragamour/fragamour-1793269978522-1.webp": {
+  "etag": "a4426b3744c1092dd1fbbf7743108238",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/fragamour/fragamour-1793269978725-2.webp": {
+  "etag": "c367eecd3c9f9460ba390a3d0fcbee0b",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/fragamour/fragamour-1793269979014-3.webp": {
+  "etag": "4700124bccf018569625cb86bf9fe043",
+  "w": 1000,
+  "h": 1000,
+  "source": "original"
+ },
+ "products/fragamour/fragamour-officiel-maison-fragranza-1.png": {
+  "etag": "967f662bcdb9821803d02f4bd786184e",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/fragamour/fragamour-officiel-maison-fragranza-2.jpg": {
+  "etag": "8808180b1ee39b6f1022d00befda2316",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/gommage-aker-fassi/gommage-aker-fassi-v2.webp": {
+  "etag": "5dac00be4f60eafc02abc89bb923f4c8",
+  "w": 1001,
+  "h": 1500,
+  "source": "derive-astro"
+ },
+ "products/gommage-nila/gommage-nila-v2.webp": {
+  "etag": "cd97e83c79c5451228d2fe64960b5ba9",
+  "w": 1001,
+  "h": 1500,
+  "source": "derive-astro"
+ },
+ "products/hl-nigelle/hl-nigelle-1792063191957-1-v2.webp": {
+  "etag": "6aa91fc552620472d4dbe7622a77b80c",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/imagine-toi/imagine-toi-1789715884639-1.jpeg": {
+  "etag": "d61c0d052e6c95e0ed0c33e392f31da9",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/khamrah-dukhan/khamrah-dukhan-1784563792476.jpg": {
+  "etag": "362407dda8bef825afdf105611468619",
+  "w": 350,
+  "h": 350,
+  "source": "derive-astro"
+ },
+ "products/khamrah-eau-de-parfum-unisexe-100ml-lattafa/khamrah-eau-de-parfum-unisexe-100ml-lattafa-1784553405024.jpeg": {
+  "etag": "fab08a3a7a0cf1a70ef0fef6359385d4",
+  "w": 894,
+  "h": 881,
+  "source": "derive-astro"
+ },
+ "products/khamrah-karaz/khamrah-karaz-1784564075623.jpg": {
+  "etag": "82a9c0d0ba53066aa1894216e36528db",
+  "w": 750,
+  "h": 750,
+  "source": "derive-astro"
+ },
+ "products/khamrah-qahwa/khamrah-qahwa-1784559085819.webp": {
+  "etag": "6ef3a26b22362eb5d72843c632ed5c5c",
+  "w": 197,
+  "h": 196,
+  "source": "derive-astro"
+ },
+ "products/liquid-brun/liquid-brun-1789715769430-1.jpeg": {
+  "etag": "e91434a8d5823dd2a3398bf1214c033d",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/liquid-rouge/liquid-rouge-1789671843981-1.jpeg": {
+  "etag": "6737f7f275bb0c452229cc7ca8a5bc80",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/mg-ananas/mg-ananas-1784483316152-v2.webp": {
+  "etag": "4239f1369fc5e05fc8efb0d136f9daf5",
+  "w": 1122,
+  "h": 1402,
+  "source": "original"
+ },
+ "products/mg-fraise/mg-fraise-1784549819658-v2.webp": {
+  "etag": "2b3bc3148df7b66a86dc310356c15773",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/mg-framboise-passion/mg-framboise-passion-1784550774949-v2.webp": {
+  "etag": "e45ebc5f6e0505b902be013651df67e7",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/mg-framboise/mg-framboise-1784550365294-v2.webp": {
+  "etag": "e2abfe46a6731e13a70c80a1a11ac865",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/mg-mangue-fraise/mg-mangue-fraise-1784548466187-v2.webp": {
+  "etag": "c3ae9c3498cc7aea11afbd6e6261e5e1",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/mg-mangue/mg-mangue-1786551935479-v2.webp": {
+  "etag": "04b970f4959cbc3340bfca919428ab11",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/mg-papaye/mg-papaye-1786551874161-v2.webp": {
+  "etag": "ddf74895f3adc21d4e91db1d5532e2f1",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/mg-passion/mg-passion-1786551904274-v2.webp": {
+  "etag": "72da9ca827f77799d09c83d606ba37b0",
+  "w": 1024,
+  "h": 1536,
+  "source": "original"
+ },
+ "products/miel-myrtille/miel-myrtille-1784483729960-v2.webp": {
+  "etag": "b6da73e35dfe4a0794c1d92d06e5ee18",
+  "w": 1122,
+  "h": 1402,
+  "source": "original"
+ },
+ "products/miel-printemps/miel-printemps-1783960512219-v2.webp": {
+  "etag": "6d9ab0593696dd32613f12e5ec98c257",
+  "w": 1122,
+  "h": 1402,
+  "source": "original"
+ },
+ "products/pierre-alun-khaliji/pierre-alun-khaliji-v2.webp": {
+  "etag": "7f452b37b2e3aaffd91e3b939e8c21e7",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/poudre-al-mousany/poudre-al-mousany-v2.webp": {
+  "etag": "3be932bb707c3ee4e0502a4ac03c0b6a",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/poudre-arawar/poudre-arawar-v2.webp": {
+  "etag": "fae0c57dd617acc60367fc64a68cd8dc",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/poudre-arnousha/poudre-arnousha-v2.webp": {
+  "etag": "4c956bdecbd78fbc2fbce8179b347c6c",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/poudre-el-anoud/poudre-el-anoud-v2.webp": {
+  "etag": "4b01211d8d5e8e7587de93c76f86f0f6",
+  "w": 1069,
+  "h": 1472,
+  "source": "derive-astro"
+ },
+ "products/poudre-nesaim/poudre-nesaim-v2.webp": {
+  "etag": "f43904518f6511b47905c4034d6bb949",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/poudre-sultan/poudre-sultan-v2.webp": {
+  "etag": "d4e09c970992d7e993249a62ee5e6234",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/rosa-vento/rosa-vento-1793269977639-1.webp": {
+  "etag": "e2c10d9fce1d00a53334e0d1cd9020f4",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/rosa-vento/rosa-vento-1793269977821-2.webp": {
+  "etag": "8645e3e2fcae54445a2a3e6b3681cfb9",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/rosa-vento/rosa-vento-1793269977991-3.webp": {
+  "etag": "40de475b71da50de8cff6dea955a9e4b",
+  "w": 1600,
+  "h": 1600,
+  "source": "original"
+ },
+ "products/rosa-vento/rosa-vento-officiel-maison-fragranza-1.jpg": {
+  "etag": "21174c6dc99145240dc3374d0b9d6fa8",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/rosa-vento/rosa-vento-officiel-maison-fragranza-2.jpg": {
+  "etag": "838db1532e4a0149485bcdb0bc6764a9",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/santal-elixir/santal-elixir-1789671243914-1.jpeg": {
+  "etag": "7a8285a124489bb007cfadd2cb25040a",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/santal-gourmand/santal-gourmand-1793269975016-1.webp": {
+  "etag": "a94a4a3193a9fdf479bd0b219b984718",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/santal-gourmand/santal-gourmand-1793269975699-2.webp": {
+  "etag": "8f7998175993171cd512e10805f26468",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/santal-gourmand/santal-gourmand-1793269975919-3.webp": {
+  "etag": "629802446d095c2d19a563f0d711f06d",
+  "w": 800,
+  "h": 800,
+  "source": "original"
+ },
+ "products/santal-gourmand/santal-gourmand-1793269976106-4.webp": {
+  "etag": "ead8ea169cd8d5a459c9902a2912c9af",
+  "w": 1600,
+  "h": 1600,
+  "source": "original"
+ },
+ "products/santal-gourmand/santal-gourmand-officiel-maison-fragranza-1.jpg": {
+  "etag": "65df55685b33af4a4bd85b5494f97818",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/santal-gourmand/santal-gourmand-officiel-maison-fragranza-2.jpg": {
+  "etag": "7c2082c70b498b452af9dd880afd1004",
+  "w": 1080,
+  "h": 1920,
+  "source": "original"
+ },
+ "products/savon-nila-bleu/savon-nila-bleu-v2.webp": {
+  "etag": "f5c0c3732fb80013e18c9789860d8fd9",
+  "w": 1086,
+  "h": 1448,
+  "source": "derive-astro"
+ },
+ "products/savon-noir-aker-fassi/savon-noir-aker-fassi-v2.webp": {
+  "etag": "2f4755488773ffda10b456ff4139aec3",
+  "w": 1001,
+  "h": 1500,
+  "source": "derive-astro"
+ },
+ "products/savon-noir-aloes-pinere/savon-noir-aloes-pinere-v2.webp": {
+  "etag": "64f55bdde2ebc9d4767378ef976e2ab4",
+  "w": 1086,
+  "h": 1448,
+  "source": "derive-astro"
+ },
+ "products/savon-noir-ekhan/savon-noir-ekhan-v2.webp": {
+  "etag": "cb6a8c88f7443659e9c2aae16ddb09b4",
+  "w": 1086,
+  "h": 1448,
+  "source": "derive-astro"
+ },
+ "products/savon-noir-hibiscus-nigelle/savon-noir-hibiscus-nigelle-v2.webp": {
+  "etag": "74c8b613c01111489e735007d1e26ea4",
+  "w": 1086,
+  "h": 1448,
+  "source": "derive-astro"
+ },
+ "products/savon-noir-karite/savon-noir-karite-v2.webp": {
+  "etag": "2d5819f61afd2f5c6f5acac25c82e5d8",
+  "w": 1086,
+  "h": 1448,
+  "source": "derive-astro"
+ },
+ "products/savon-noir-lavande/savon-noir-lavande-v2.webp": {
+  "etag": "b003f6b02bff1eacf22474404989a17a",
+  "w": 1086,
+  "h": 1448,
+  "source": "derive-astro"
+ },
+ "products/savon-noir-nila/savon-noir-nila-v2.webp": {
+  "etag": "4b4ec3446029697dbd77ce65e58b0052",
+  "w": 1086,
+  "h": 1448,
+  "source": "derive-astro"
+ },
+ "products/vanille-voyage/vanille-voyage-1789671112017-1.jpeg": {
+  "etag": "3505826756349eae612f785d0fb12e28",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ },
+ "products/vulcania/vulcania-1789715974959-1.jpeg": {
+  "etag": "be561a307d279025031765fc9c8379c7",
+  "w": 1200,
+  "h": 1200,
+  "source": "derive-astro"
+ }
+}

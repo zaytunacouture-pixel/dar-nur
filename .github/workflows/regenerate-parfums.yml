@@ -36,9 +36,14 @@ jobs:
         with:
           node-version: '20'
 
+      # Même installation que regenerate-product-pages.yml (sharp hors du dépôt).
+      - name: Installer sharp hors du dépôt
+        run: npm install --prefix "$RUNNER_TEMP/outils" --no-save --no-audit --no-fund sharp@0.35.5
+
       - name: Régénérer et publier
         env:
           EVENEMENT: ${{ github.event_name }}
+          DN_OUTILS: ${{ runner.temp }}/outils
           PARFUMS_SUPABASE_URL: ${{ secrets.PARFUMS_SUPABASE_URL }}
           PARFUMS_SUPABASE_KEY: ${{ secrets.PARFUMS_SUPABASE_KEY }}
         run: bash scripts/regenerer-site.sh

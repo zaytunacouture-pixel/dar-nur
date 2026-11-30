@@ -121,8 +121,11 @@
     return tok.length >= 7 ? 2 : (tok.length >= 4 ? 1 : 0);
   }
 
+  // Vignette 56 px : copie locale 160 px quand l'image vient du catalogue
+  // (assets/catalogue/…-1080.webp, voir scripts/lib/images-catalogue.mjs).
   function imgUrl(src) {
     if (!src) return null;
+    src = src.replace(/^(\/?assets\/catalogue\/.+)-1080\.webp$/, '$1-160.webp');
     if (/^https?:\/\//i.test(src) || src.charAt(0) === '/') return src;
     return index.imgBase + src;
   }

@@ -19,6 +19,7 @@
 // Aucune dépendance npm : fetch natif de Node (>=18).
 
 import { readFile, writeFile } from 'node:fs/promises';
+import { produitsActifs, categories } from './lib/catalogue.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -55,21 +56,8 @@ function formatPriceLabel(priceValue) {
   return `${Number(priceValue).toFixed(2).replace('.', ',')} €`;
 }
 
-async function loadSupabaseCreds() {
-  const raw = await readFile(new URL('js/config.js', ROOT), 'utf8');
-  const urlMatch = raw.match(/SUPABASE_URL\s*=\s*'([^']+)'/);
-  const keyMatch = raw.match(/SUPABASE_ANON\s*=\s*'([^']+)'/);
-  if (!urlMatch || !keyMatch) {
-    throw new Error("Impossible de lire SUPABASE_URL/SUPABASE_ANON depuis js/config.js");
-  }
-  return { url: urlMatch[1], key: keyMatch[1] };
-}
-
-async function fetchJson(url, creds) {
-  const res = await fetch(url, { headers: { apikey: creds.key, Authorization: `Bearer ${creds.key}` } });
-  if (!res.ok) throw new Error(`Supabase a répondu ${res.status} ${res.statusText} (${url})`);
-  return res.json();
-}
+// Données : instantané partagé data/catalogue.json (scripts/instantane-catalogue.mjs),
+// plus aucune lecture directe de Supabase (plan B, incident du 29/11/2026).
 
 // Extraction/remplacement par marqueurs exacts — même principe que
 // scripts/build-nav.mjs / scripts/generate-parfums.mjs, réimplémenté
@@ -728,13 +716,13 @@ const CATEGORY_PAGES = [
   },
 ];
 
-async function generateCategoryPage(cfg, creds) {
+async function generateCategoryPage(cfg) {
   const pagePath = new URL(`${cfg.dir}/index.html`, ROOT);
   let html = await readFile(pagePath, 'utf8');
 
   const [products, categoryRows] = await Promise.all([
-    fetchJson(`${creds.url}/rest/v1/products?select=*,product_variants(*)&category_id=eq.${cfg.categoryId}&active=eq.true&order=sort_order.asc,created_at.asc,slug.asc`, creds),
-    fetchJson(`${creds.url}/rest/v1/categories?select=label&id=eq.${cfg.categoryId}`, creds),
+    produitsActifs(p => p.category_id === cfg.categoryId),
+    categories().then(rows => rows.filter(c => c.id === cfg.categoryId)),
   ]);
 
   if (!products.length) {
@@ -807,13 +795,12 @@ async function generateCategoryPage(cfg, creds) {
 }
 
 async function main() {
-  log('▶ Génération des pages catégories (blocs marqués) depuis Supabase');
-  const creds = await loadSupabaseCreds();
+  log('▶ Génération des pages catégories (blocs marqués) depuis data/catalogue.json');
 
   let anyFailure = false;
   for (const cfg of CATEGORY_PAGES) {
     try {
-      const ok = await generateCategoryPage(cfg, creds);
+      const ok = await generateCategoryPage(cfg);
       if (!ok) anyFailure = true;
     } catch (e) {
       fail(`${cfg.dir}/ : ${e.message}`);

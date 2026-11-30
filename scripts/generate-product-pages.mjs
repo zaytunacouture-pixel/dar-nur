@@ -21,10 +21,10 @@ import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises';
 import { loadEditorialFiches, renderEditorialFiche, extractDeliveryBlock } from './lib/fiche-editoriale.mjs';
 import { loadEditorialFiches as loadPremiumFiches, renderEditorialFiche as renderPremiumFiche } from './lib/fiche-premium.mjs';
 import { buildEditorialNav } from './lib/fiche-nav.mjs';
+import { produitsActifs, categories, marquesActives } from './lib/catalogue.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const INDEX_PATH = new URL('index.html', ROOT);
-const CONFIG_PATH = new URL('js/config.js', ROOT);
 const MANIFEST_PATH = new URL('scripts/.generated-product-slugs.json', ROOT);
 const SITEMAP_PATH = new URL('sitemap.xml', ROOT);
 // Redirections d'anciennes URL produit (voir le champ _doc du fichier) et
@@ -60,33 +60,14 @@ function richInline(str) {
     .replace(/\r?\n/g, '<br>');
 }
 
-async function loadSupabaseCreds() {
-  const raw = await readFile(CONFIG_PATH, 'utf8');
-  const urlMatch = raw.match(/SUPABASE_URL\s*=\s*'([^']+)'/);
-  const keyMatch = raw.match(/SUPABASE_ANON\s*=\s*'([^']+)'/);
-  if (!urlMatch || !keyMatch) {
-    throw new Error("Impossible de lire SUPABASE_URL/SUPABASE_ANON depuis js/config.js");
-  }
-  return { url: urlMatch[1], key: keyMatch[1] };
+// Données : instantané partagé data/catalogue.json (scripts/instantane-catalogue.mjs),
+// plus aucune lecture directe de Supabase (plan B, incident du 29/11/2026).
+async function fetchCategoryLabels() {
+  return new Map((await categories()).map(c => [c.id, c.label]));
 }
 
-async function fetchJson(url, creds) {
-  const res = await fetch(url, {
-    headers: { apikey: creds.key, Authorization: `Bearer ${creds.key}` },
-  });
-  if (!res.ok) throw new Error(`Supabase a répondu ${res.status} ${res.statusText} (${url})`);
-  return res.json();
-}
-
-async function fetchActiveProducts(creds) {
-  const url = `${creds.url}/rest/v1/products?select=*,product_variants(*)&active=eq.true&order=sort_order.asc,created_at.asc,slug.asc`;
-  return fetchJson(url, creds);
-}
-
-async function fetchCategoryLabels(creds) {
-  const url = `${creds.url}/rest/v1/categories?select=id,label`;
-  const rows = await fetchJson(url, creds);
-  return new Map(rows.map(c => [c.id, c.label]));
+async function fetchActiveBrands() {
+  return (await marquesActives()).map(b => ({ id: b.id, name: b.name }));
 }
 
 // Même logique que adaptPrice() dans index.html — dupliquée volontairement
@@ -525,18 +506,16 @@ async function getReservedNames(manifestSlugs) {
 
 async function main() {
   const start = Date.now();
-  log('▶ Génération des pages produit statiques (/{slug}/) depuis Supabase');
-
-  const creds = await loadSupabaseCreds();
+  log('▶ Génération des pages produit statiques (/{slug}/) depuis data/catalogue.json');
 
   let products, catLabels;
   try {
     [products, catLabels] = await Promise.all([
-      fetchActiveProducts(creds),
-      fetchCategoryLabels(creds),
+      produitsActifs(),
+      fetchCategoryLabels(),
     ]);
   } catch (e) {
-    fail(`Échec de la récupération Supabase : ${e.message}`);
+    fail(`Échec de la lecture du catalogue : ${e.message}`);
     return;
   }
 
@@ -562,7 +541,7 @@ async function main() {
     if (editorial.size) {
       editorialTemplate = (await readFile(new URL('fiches/_editorial.html', ROOT), 'utf8')).replace(/\r\n/g, '\n');
       deliveryHtml = extractDeliveryBlock(indexTemplate.replace(/\r\n/g, '\n'));
-      brands = await fetchJson(`${creds.url}/rest/v1/brands?select=id,name&active=eq.true&order=sort_order.asc,name.asc`, creds);
+      brands = await fetchActiveBrands();
     }
   } catch (e) {
     log(`::warning::Fiches éditoriales désactivées pour ce passage : ${e.message}`);
@@ -575,7 +554,7 @@ async function main() {
     premium = await loadPremiumFiches(ROOT, m => log(`::warning::${m}`));
     if (premium.fiches.size) {
       deliveryHtml ||= extractDeliveryBlock(indexTemplate.replace(/\r\n/g, '\n'));
-      brands ||= await fetchJson(`${creds.url}/rest/v1/brands?select=id,name&active=eq.true&order=sort_order.asc,name.asc`, creds);
+      brands ||= await fetchActiveBrands();
     }
   } catch (e) {
     log(`::warning::Fiches premium désactivées pour ce passage : ${e.message}`);
