@@ -3757,6 +3757,7 @@ async function chargerCatalogueStatique(){
   const r = await fetch('/data/catalogue.json', {cache:'no-cache'});
   if(!r.ok) throw new Error('catalogue statique : HTTP ' + r.status);
   const c = await r.json();
+  if(c.v !== 1) throw new Error('catalogue statique : version inconnue');
   if(!Array.isArray(c.products) || !c.products.length) throw new Error('catalogue statique vide');
   return c;
 }

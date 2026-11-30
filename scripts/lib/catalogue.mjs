@@ -11,6 +11,7 @@
 // régénération continue avec lui (mode résilience) au lieu d'échouer.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { champsNonAutorises } from './catalogue-public.mjs';
 
 export const FICHIER = fileURLToPath(new URL('../../data/catalogue.json', import.meta.url));
 
@@ -27,6 +28,11 @@ export async function lireCatalogue() {
   cache = JSON.parse(brut);
   if (!Array.isArray(cache.products) || !cache.products.length) {
     throw new Error('data/catalogue.json ne contient aucun produit : abandon pour ne pas vider le site.');
+  }
+  // Le fichier est public : aucun champ hors de la liste autorisée, même ajouté à la main.
+  const ecarts = champsNonAutorises(cache);
+  if (ecarts.length) {
+    throw new Error(`data/catalogue.json contient des champs non autorisés (scripts/lib/catalogue-public.mjs) : ${ecarts.slice(0, 10).join(', ')}`);
   }
   return cache;
 }
