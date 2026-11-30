@@ -99,7 +99,12 @@ export async function copierObjets(urls, manifest, log = console.log) {
   }
   let copiees = 0;
   for (const [objet, url] of manquants) {
-    const res = await fetch(url.split(/[?#]/)[0]);
+    let res;
+    try { res = await fetch(url.split(/[?#]/)[0]); }
+    catch (e) { // Supabase injoignable (DNS, réseau) : même traitement qu'un refus
+      log(`::warning::Image non copiée (${e.message}) : ${objet}. Copie interrompue, nouvel essai à la prochaine régénération.`);
+      break;
+    }
     if (!res.ok) {
       log(`::warning::Image non copiée (${res.status}) : ${objet}. Copie interrompue, nouvel essai à la prochaine régénération.`);
       break;
