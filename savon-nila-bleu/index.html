@@ -16,7 +16,7 @@
 <meta property="og:description" content="Le savon solide à la Nila — soin naturel quotidien pour le corps et le visage." />
 <meta property="og:url" content="https://dar-nur.fr/savon-nila-bleu/" />
 <meta property="og:type" content="website" />
-<meta property="og:image" content="https://sxlpgcnjerlayitaxxyv.supabase.co/storage/v1/object/public/product-images/products/savon-nila-bleu/savon-nila-bleu-v2.webp" />
+<meta property="og:image" content="https://dar-nur.fr/assets/catalogue/products/savon-nila-bleu/savon-nila-bleu-v2-1080.webp" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Savon Nila Bleu" />
@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Savon Nila Bleu — Dar Nūr" />
 <meta name="twitter:description" content="Le savon solide à la Nila — soin naturel quotidien pour le corps et le visage." />
-<meta name="twitter:image" content="https://sxlpgcnjerlayitaxxyv.supabase.co/storage/v1/object/public/product-images/products/savon-nila-bleu/savon-nila-bleu-v2.webp" />
+<meta name="twitter:image" content="https://dar-nur.fr/assets/catalogue/products/savon-nila-bleu/savon-nila-bleu-v2-1080.webp" />
 <meta name="twitter:url" content="https://dar-nur.fr/savon-nila-bleu/" />
 
 <link rel="canonical" href="https://dar-nur.fr/savon-nila-bleu/" id="canonicalLink" />
@@ -1372,7 +1372,7 @@ footer{background:var(--green);color:rgba(250,247,240,.7);padding:44px 24px 28px
     </section>
     <div class="pp-body">
       <div class="pp-gallery">
-        <div class="pp-visual has-photo"><img src="https://sxlpgcnjerlayitaxxyv.supabase.co/storage/v1/object/public/product-images/products/savon-nila-bleu/savon-nila-bleu-v2.webp" alt="Savon Nila Bleu" class="pp-product-img" loading="eager"/></div>
+        <div class="pp-visual has-photo"><img src="assets/catalogue/products/savon-nila-bleu/savon-nila-bleu-v2-1080.webp" alt="Savon Nila Bleu" class="pp-product-img" loading="eager"/></div>
       </div>
       <div class="pp-content">
         <p>Le Savon Nila Bleu est un savon solide naturel à la Nila (Indigofera tinctoria, indigo naturel). Conçu pour le soin quotidien du corps et du visage. Format solide, 70 g.</p>
@@ -3330,7 +3330,7 @@ function showProduct(id){
   const productVideos = (window.DN_PRODUCT_VIDEOS && window.DN_PRODUCT_VIDEOS[p.id]) || [];
   const videoThumbs = productVideos.map((v,i)=>`<button class="pp-thumb pp-thumb-video" type="button" data-video="${i}" aria-label="Voir la vidéo : ${escHtml(v.title)}" aria-pressed="false" onclick="setProductGalleryVideo(this)"><img src="${v.poster}" alt="" width="72" height="72" loading="lazy"/><span class="pp-play" aria-hidden="true"></span></button>`).join("");
   const galleryThumbs = (!isFormatDrivenImage && productImages.length > 1)
-    ? `<div class="pp-thumbs" role="group" aria-label="Autres images du produit">${productImages.map((img,i)=>`<button class="pp-thumb ${i===activeImgIdx?'active':''}" type="button" data-src="${img}" aria-label="Voir l'image ${i+1} sur ${productImages.length}" aria-pressed="${i===activeImgIdx}" onclick="setProductGalleryImage(this)"><img src="${img}" alt="${p.name} — image ${i+1}" width="72" height="72" loading="lazy"/></button>`).join("")}${videoThumbs}</div>`
+    ? `<div class="pp-thumbs" role="group" aria-label="Autres images du produit">${productImages.map((img,i)=>`<button class="pp-thumb ${i===activeImgIdx?'active':''}" type="button" data-src="${img}" aria-label="Voir l'image ${i+1} sur ${productImages.length}" aria-pressed="${i===activeImgIdx}" onclick="setProductGalleryImage(this)"><img src="${vignette(img)}" alt="${p.name} — image ${i+1}" width="72" height="72" loading="lazy"/></button>`).join("")}${videoThumbs}</div>`
     : "";
 
   // Qualité panel (left) — varies slightly by type
@@ -3767,6 +3767,30 @@ function adaptPrice(p){
   return {type:'fixed', value: p.price_value};
 }
 
+/* Copies locales des images du catalogue (assets/catalogue/, voir
+   scripts/lib/images-catalogue.mjs) : chaque image existe en 1080 px et en
+   160 px. Une vignette de galerie (72 px affichés) charge la version 160 px. */
+function vignette(src){
+  return typeof src === 'string' ? src.replace(/^(\/?assets\/catalogue\/.+)-1080\.webp$/, '$1-160.webp') : src;
+}
+
+/* Catalogue public statique data/catalogue.json, régénéré avec le site
+   (scripts/instantane-catalogue.mjs). Il remplace le téléchargement complet du
+   catalogue depuis Supabase à chaque page vue (plan B, incident Supabase du
+   29/11/2026). « no-cache » : le navigateur revalide le fichier à chaque visite
+   (réponse 304 sans corps s'il n'a pas changé), donc prix et disponibilités
+   suivent la dernière régénération. Supabase reste le recours si le fichier
+   manque. */
+let _catalogueRows = null;   // lignes products de l'instantané (modal Pack)
+async function chargerCatalogueStatique(){
+  const r = await fetch('/data/catalogue.json', {cache:'no-cache'});
+  if(!r.ok) throw new Error('catalogue statique : HTTP ' + r.status);
+  const c = await r.json();
+  if(c.v !== 1) throw new Error('catalogue statique : version inconnue');
+  if(!Array.isArray(c.products) || !c.products.length) throw new Error('catalogue statique vide');
+  return c;
+}
+
 /* Transforme une ligne Supabase `products` (avec product_variants) en objet
    produit du moteur SPA, et enregistre sa galerie dans PRODUCT_IMAGES.
    Unique point de conversion : utilisé par loadFromSupabase() pour le
@@ -3805,15 +3829,26 @@ function productFromRow(p){
   renderSkeleton();
 
   let _sb = null;
+  let _statique = null;
+  try { _statique = await chargerCatalogueStatique(); }
+  catch(e){ console.warn('[Dar Nūr] Catalogue statique indisponible — lecture Supabase.', e.message); }
   try {
-    if(typeof supabase==='undefined' || typeof SUPABASE_URL==='undefined') throw new Error('SDK absent');
-    _sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    let catRes, prodRes;
+    if(_statique){
+      /* Mêmes filtres et même ordre que les requêtes Supabase ci-dessous. */
+      catRes  = {data: (_statique.categories || []).filter(c => c.active !== false)};
+      prodRes = {data: _statique.products.filter(p => p.active !== false)};
+      _catalogueRows = prodRes.data;
+    } else {
+      if(typeof supabase==='undefined' || typeof SUPABASE_URL==='undefined') throw new Error('SDK absent');
+      _sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
-    /* Chargement parallèle : catégories actives + produits actifs — zéro latence ajoutée */
-    const [catRes, prodRes] = await Promise.all([
-      _sb.from('categories').select('*').eq('active', true).order('sort_order'),
-      _sb.from('products').select('*, product_variants(*)').eq('active', true).order('sort_order').order('created_at').order('slug'),
-    ]);
+      /* Chargement parallèle : catégories actives + produits actifs — zéro latence ajoutée */
+      [catRes, prodRes] = await Promise.all([
+        _sb.from('categories').select('*').eq('active', true).order('sort_order'),
+        _sb.from('products').select('*, product_variants(*)').eq('active', true).order('sort_order').order('created_at').order('slug'),
+      ]);
+    }
 
     /* Appliquer les catégories Supabase avant tout rendu */
     if (!catRes.error && catRes.data?.length) {
@@ -3831,7 +3866,7 @@ function productFromRow(p){
     renderGrid();
     renderCollections();
     renderBestsellers();
-    await loadActiveOffersSection(_sb);
+    await loadActiveOffersSection(_sb, _statique ? (_statique.offers || []) : null);
 
   } catch(e){
     /* Fallback : catalogue hardcodé affiché uniquement si Supabase est réellement indisponible */
@@ -3863,6 +3898,7 @@ function productFromRow(p){
        chargé que sur la homepage avec ce paramètre — jamais pour un visiteur. */
     const _previewSlug = location.pathname==='/' ? new URLSearchParams(location.search).get('preview') : null;
     if(_previewSlug){
+      if(!_sb && typeof supabase!=='undefined') _sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
       const s = document.createElement('script');
       s.src = '/js/preview.js';
       s.onload = () => { if(window.DarNurPreview) window.DarNurPreview.run(_sb, _previewSlug); };
@@ -3881,14 +3917,18 @@ window.addEventListener('popstate', () => {
 let _offersSB    = null;  // Référence Supabase pour les modals
 let _offersCache = [];    // Offres chargées — accès par openColorModal
 
-async function loadActiveOffersSection(_sb){
-  _offersSB = _sb;  // Sauvegarde pour les appels du modal
+async function loadActiveOffersSection(_sb, offresStatiques){
+  _offersSB = _sb;  // Sauvegarde pour les appels du modal (null avec le catalogue statique)
   try {
-    const {data, error} = await _sb
-      .from('offers')
-      .select('*, offer_products(*)')
-      .eq('active', true)
-      .order('sort_order');
+    let data = offresStatiques, error = null;
+    if(!data){
+      if(!_sb) return;
+      ({data, error} = await _sb
+        .from('offers')
+        .select('*, offer_products(*)')
+        .eq('active', true)
+        .order('sort_order'));
+    }
     if(error || !data || !data.length) return;
 
     const now    = new Date();
@@ -3973,14 +4013,16 @@ const PACK_VARIANT_CONFIG = {
 };
 
 async function openPackModal(offerId) {
-  if (!_offersSB) return;
+  if (!_offersSB && !_catalogueRows) return;
   try {
-    // Récupère l'offre avec ses produits
-    const {data: offers, error: offerError} = await _offersSB
+    // Récupère l'offre avec ses produits (catalogue statique, sinon Supabase)
+    let offers, offerError = null;
+    if (_catalogueRows) offers = _offersCache.find(o => o.id === offerId);
+    else ({data: offers, error: offerError} = await _offersSB
       .from('offers')
       .select('*, offer_products(*)')
       .eq('id', offerId)
-      .single();
+      .single());
     if (offerError || !offers) return;
 
     // Récupère les slugs dans l'ordre
@@ -3993,10 +4035,12 @@ async function openPackModal(offerId) {
     const variantConfig = PACK_VARIANT_CONFIG[offers.title] || null;
 
     // Récupère les produits avec leurs variantes
-    const {data: products, error: prodError} = await _offersSB
+    let products, prodError = null;
+    if (_catalogueRows) products = _catalogueRows.filter(p => slugs.includes(p.slug));
+    else ({data: products, error: prodError} = await _offersSB
       .from('products')
       .select('slug, name, price_value, images, product_variants(id, name, price, images)')
-      .in('slug', slugs);
+      .in('slug', slugs));
     if (prodError || !products) return;
 
     // Map par slug

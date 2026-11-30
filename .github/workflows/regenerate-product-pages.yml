@@ -20,7 +20,8 @@ name: Régénère le site (Supabase → HTML statique)
 #   - workflow_dispatch : bouton manuel "Run workflow".
 #   - push sur main touchant index.html à la racine : index.html est le GABARIT des
 #     fiches (scripts/generate-product-pages.mjs le lit tel quel).
-#   - schedule : filet de sécurité, aux horaires des deux anciens workflows (8×/jour).
+#   - schedule : filet de sécurité, 4×/jour (8×/jour jusqu'au 29/11/2026 ; réduit au
+#     plan B : chaque exécution lit Supabase, et le quota du plan Free a été dépassé).
 #     Le webhook Supabase → GitHub (PAT dans Vault + net.http_post) échoue en silence
 #     quand le jeton expire ; un run planifié sans dérive ne committe rien, avec
 #     dérive il committe ET le signale (message et résumé de l'exécution).
@@ -49,7 +50,6 @@ on:
   workflow_dispatch: {}
   schedule:
     - cron: '7 0,6,12,18 * * *'
-    - cron: '37 3,9,15,21 * * *'
 
 concurrency:
   group: regenerate-site
@@ -72,11 +72,17 @@ jobs:
         with:
           node-version: '20'
 
+      # sharp convertit les nouvelles images du bucket (scripts/lib/images-catalogue.mjs).
+      # Installé HORS du dépôt : regenerer-site.sh committe avec « git add -A ».
+      - name: Installer sharp hors du dépôt
+        run: npm install --prefix "$RUNNER_TEMP/outils" --no-save --no-audit --no-fund sharp@0.35.5
+
       # Génère, committe si changement réel et publie ; en cas de push refusé,
       # repart du dernier main et régénère (voir scripts/regenerer-site.sh).
       - name: Régénérer et publier
         env:
           EVENEMENT: ${{ github.event_name }}
+          DN_OUTILS: ${{ runner.temp }}/outils
           PARFUMS_SUPABASE_URL: ${{ secrets.PARFUMS_SUPABASE_URL }}
           PARFUMS_SUPABASE_KEY: ${{ secrets.PARFUMS_SUPABASE_KEY }}
         run: bash scripts/regenerer-site.sh

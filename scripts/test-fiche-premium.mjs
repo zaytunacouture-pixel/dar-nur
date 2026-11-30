@@ -1,13 +1,18 @@
 // Banc des fiches PREMIUM (fiches/premium/) : copie du banc commun, chemins adaptés.
 // Contrôles d'une fiche éditoriale dans un vrai navigateur, quel que soit le parfum.
 // Tout ce qui est attendu (nom, prix, notes, images, film, sections) est lu dans
-// fiches/_data/<slug>.json et dans Supabase : rien n'est écrit ici pour un parfum précis,
+// fiches/_data/<slug>.json et dans l'instantané data/catalogue.json : rien n'est écrit ici pour un parfum précis,
 // sauf le bloc facultatif « _test » du JSON.
 //
 //   PWDIR=<dossier contenant node_modules/playwright-core> [MOTEUR=webkit] \
 //     node scripts/test-fiche-editoriale.mjs <slug> [adresse]
 //
 // Aucune commande ni message réels : WhatsApp est intercepté.
+// Aucune requête vers Supabase : le banc lit data/catalogue.json et chaque navigateur
+// bloque *.supabase.co (incident du 29/11/2026 : les bancs consommaient le quota de
+// production). Une lecture de products (actualisation du prix) reçoit la réponse de
+// l'instantané, sans réseau ; toute autre requête Supabase est bloquée. Les essais qui
+// simulent la base (prix, à venir, retiré, hors ligne) interceptent la requête avant.
 
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
@@ -17,9 +22,9 @@ const moteur = require('playwright-core')[process.env.MOTEUR || 'chromium'];
 const [, , slug, U = 'http://127.0.0.1:3022'] = process.argv;
 const ROOT = new URL('../', import.meta.url);
 const data = JSON.parse(await readFile(new URL(`fiches/premium/_data/${slug}.json`, ROOT), 'utf8'));
-const cfg = await readFile(new URL('js/config.js', ROOT), 'utf8');
-const SB = cfg.match(/SUPABASE_URL\s*=\s*'([^']+)'/)[1], KEY = cfg.match(/SUPABASE_ANON\s*=\s*'([^']+)'/)[1];
-const row = (await (await fetch(`${SB}/rest/v1/products?slug=eq.${slug}&select=*`, { headers: { apikey: KEY } })).json())[0];
+const CATALOGUE = JSON.parse(await readFile(new URL('data/catalogue.json', ROOT), 'utf8')).products;
+const row = CATALOGUE.find(p => p.slug === slug);
+if (!row) throw new Error(`${slug} absent de data/catalogue.json (lancer scripts/instantane-catalogue.mjs)`);
 const T = data._test || {};
 const eur = v => Number(v).toFixed(2).replace('.', ',') + ' €';
 const court = v => (Number.isInteger(+v) ? String(+v) : Number(v).toFixed(2).replace('.', ',')) + ' €';
@@ -36,8 +41,21 @@ const CH = `/${slug}/`;
 const R = [];
 const ok = (n, c, d = '') => { R.push([n, !!c]); console.log((c ? 'OK ' : 'KO ') + n + (d ? ' — ' + d : '')); };
 const b = await moteur.launch({ headless: true });
+const bloquees = []; // requêtes Supabase interceptées : aucune n'atteint le réseau
+// Réponse PostgREST simulée depuis l'instantané : filtres slug=eq./in.(…) (guillemets
+// tolérés), colonnes de select, ressource liée « product_variants(…) » rendue entière.
+const simule = u => {
+  const q = new URL(u).searchParams, s = q.get('slug') || '';
+  const cols = (q.get('select') || '*').split(/,(?![^(]*\))/).map(c => c.replace(/\(.*\)$/, ''));
+  const slugs = s.startsWith('eq.') ? [s.slice(3)] : s.startsWith('in.(') ? s.slice(4, -1).split(',').map(x => x.replace(/^"|"$/g, '')) : null;
+  return CATALOGUE.filter(p => !slugs || slugs.includes(p.slug)).map(p => cols[0] === '*' ? p : Object.fromEntries(cols.map(c => [c, p[c]])));
+};
 const open = async (w, h, o = {}) => {
   const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 900 && !o.nojs, hasTouch: w < 900, deviceScaleFactor: w < 900 ? 2 : 1, locale: 'fr-FR', javaScriptEnabled: !o.nojs, reducedMotion: o.calm ? 'reduce' : 'no-preference' });
+  await c.route(/^https:\/\/[a-z0-9]+\.supabase\.co\//, r => { const u = r.request().url(); bloquees.push(u);
+    return /\/rest\/v1\/products\?/.test(u) && r.request().method() === 'GET'
+      ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(simule(u)) })
+      : r.abort(); });
   const p = await c.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => m.type() === 'error' && p.errs.push(m.text()));
   if (o.route) await o.route(p);
@@ -328,9 +346,9 @@ if (data.related) await step('parfums associés', async () => {
   for (const w of [1440, 390]) { const p = await open(w, 900); await instant(p); await p.evaluate(() => document.querySelector('.fe-related').scrollIntoView()); await p.waitForTimeout(800); await p.evaluate(async () => { const u = document.querySelector('.fe-related ul'); for (let x = 0; x < 1200; x += 150) { u.scrollLeft = x; await new Promise(r => setTimeout(r, 120)); } }); await p.waitForTimeout(1200);
     const d = await p.$$eval('.fe-related li', l => l.map(e => { const i = e.querySelector('img'), r = i.getBoundingClientRect(); return [e.querySelector('a').getAttribute('href').replaceAll('/', ''), Math.round(r.width), Math.round(r.height), i.naturalWidth, i.naturalHeight, Math.abs(r.width / r.height - i.naturalWidth / i.naturalHeight) < .01, e.querySelector('small').textContent]; }));
     ok(`${w} parfums associés : cinq visuels au même format, sans déformation`, d.length === 5 && d.every(x => data.related[x[0]] && x[3] === d[0][3] && x[4] === d[0][4] && x[5] && Math.abs(x[2] - d[0][2]) <= 1), JSON.stringify(d)); await p.context().close(); }
-  const attendu = await (await fetch(`${SB}/rest/v1/products?slug=in.(${Object.keys(data.related).join()})&select=slug,name,price_value`, { headers: { apikey: KEY } })).json();
+  const attendu = CATALOGUE.filter(p => Object.keys(data.related).includes(p.slug)).map(p => ({ slug: p.slug, name: p.name, price_value: p.price_value }));
   const p = await open(1440, 900); const t = await p.$$eval('.fe-related li', l => l.map(e => [e.querySelector('a').getAttribute('href').replaceAll('/', ''), e.querySelector('span').textContent, e.querySelector('small').textContent]));
-  ok('Parfums associés : noms et prix de Supabase', attendu.length === t.length && attendu.every(a => t.some(x => x[0] === a.slug && x[1] === a.name && nu(x[2]) === court(a.price_value))), JSON.stringify(t)); await p.context().close();
+  ok('Parfums associés : noms et prix du catalogue', attendu.length === t.length && attendu.every(a => t.some(x => x[0] === a.slug && x[1] === a.name && nu(x[2]) === court(a.price_value))), JSON.stringify(t)); await p.context().close();
 });
 await step('écran très haut', async () => { const p = await open(1080, 2400); await p.waitForTimeout(1500); ok('Écran très haut : images visibles chargées sans défiler', !(await p.$$eval('main img[data-src]', l => l.filter(i => i.getBoundingClientRect().top < innerHeight - 5).length))); await p.context().close(); });
 await step('premier écran économe', async () => { const p = await open(390, 844); const n = await p.evaluate(s => performance.getEntriesByType('resource').filter(r => r.name.includes(`/assets/${s}/`) && /[.](webp|jpe?g|png|svg|avif)/.test(r.name)).length, slug); const vues = heroes.length + (T.decor || 0); ok(`Premier écran : ${vues} image(s) demandée(s) sans défiler`, n === vues, String(n)); await p.context().close(); });
@@ -381,5 +399,6 @@ await step('référencement et publication', async () => {
   const q = await open(1440, 900, { wait: 3000 }); await q.click('.fe-hero [data-add]'); await q.waitForTimeout(1500); await q.goto(U + '/rosa-vento/', { waitUntil: 'load' }); await q.waitForTimeout(3500); ok('Panier conservé pendant la navigation', await q.evaluate(() => document.querySelector('#dnCartBadge')?.textContent === '1')); await q.goto(U + CH, { waitUntil: 'load' }); await q.waitForTimeout(3500); ok('Panier conservé au retour', await q.evaluate(() => document.querySelector('#dnCartBadge')?.textContent === '1')); await q.context().close();
 });
 await b.close();
+console.log(`Supabase : 0 requête réseau (${bloquees.length} interceptée(s) avant envoi${bloquees.length ? ' : ' + [...new Set(bloquees.map(u => u.split('?')[0].replace(/^https:\/\/[^/]+/, '')))].join(' ') : ''}).`);
 const k = R.filter(r => !r[1]); console.log(`\n${slug} ${process.env.MOTEUR || 'chromium'} ${R.length - k.length}/${R.length} ${k.map(r => r[0]).join(' ; ')}`);
 process.exitCode = k.length ? 1 : 0;

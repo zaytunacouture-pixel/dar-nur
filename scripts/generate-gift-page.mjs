@@ -20,6 +20,7 @@
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { produitsActifs, categories } from './lib/catalogue.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const PAGE_PATH = new URL('idees-cadeaux/index.html', ROOT);
@@ -229,49 +230,10 @@ export function renderBlocks(html, products, catLabels) {
   return out;
 }
 
-// ── Supabase ──────────────────────────────────────────────────────────────
-async function loadSupabaseCreds() {
-  const raw = await readFile(new URL('js/config.js', ROOT), 'utf8');
-  const urlMatch = raw.match(/SUPABASE_URL\s*=\s*'([^']+)'/);
-  const keyMatch = raw.match(/SUPABASE_ANON\s*=\s*'([^']+)'/);
-  if (!urlMatch || !keyMatch) {
-    throw new Error("Impossible de lire SUPABASE_URL/SUPABASE_ANON depuis js/config.js");
-  }
-  return { url: urlMatch[1], key: keyMatch[1] };
-}
-
-async function fetchJson(url, creds) {
-  const res = await fetch(url, { headers: { apikey: creds.key, Authorization: `Bearer ${creds.key}` } });
-  const body = await res.text();
-  if (!res.ok) {
-    const err = new Error(`Supabase a répondu ${res.status} ${res.statusText} (${url})\n${body}`);
-    err.status = res.status;
-    err.body = body;
-    throw err;
-  }
-  return JSON.parse(body);
-}
-
+// ── Données : instantané partagé data/catalogue.json (scripts/instantane-catalogue.mjs),
+// plus aucune lecture directe de Supabase (plan B, incident du 29/11/2026).
 async function main() {
-  const creds = await loadSupabaseCreds();
-
-  let products;
-  try {
-    products = await fetchJson(
-      `${creds.url}/rest/v1/products?select=*,product_variants(*)&active=eq.true&gift_idea=is.true&order=sort_order.asc,created_at.asc,slug.asc`,
-      creds
-    );
-  } catch (e) {
-    // 42703 = colonne inexistante : la migration gift_ideas_migration.sql n'a
-    // pas encore été exécutée. Ce n'est pas une panne — on ne touche pas la
-    // page (elle garde sa sélection publiée) et on sort proprement, pour ne
-    // pas faire échouer le workflow des autres générateurs.
-    if (e.status === 400 && /42703|gift_idea/.test(e.body || '')) {
-      log('::notice::Colonnes « idées cadeaux » absentes en base — page laissée telle quelle. Exécuter supabase/sql/gift_ideas_migration.sql pour activer la synchronisation.');
-      return;
-    }
-    throw e;
-  }
+  const products = await produitsActifs(p => p.gift_idea === true);
 
   // Garde-fou : ne jamais publier un univers cadeau vide — la page garde sa
   // sélection précédente plutôt que de se vider d'un coup.
@@ -293,7 +255,7 @@ async function main() {
     seen.add(p.slug);
   }
 
-  const catRows = await fetchJson(`${creds.url}/rest/v1/categories?select=id,label`, creds);
+  const catRows = await categories();
   const catLabels = new Map(catRows.map(c => [c.id, c.label]));
 
   // Avertissements non bloquants : une donnée à corriger côté admin n'est pas

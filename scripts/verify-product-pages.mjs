@@ -8,6 +8,7 @@
 // Aucune dépendance npm : fetch natif de Node (>=18).
 
 import { readFile, access } from 'node:fs/promises';
+import { produitsActifs } from './lib/catalogue.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const CHECK_PROD = process.argv.includes('--prod');
@@ -15,18 +16,9 @@ const CHECK_PROD = process.argv.includes('--prod');
 function log(msg) { console.log(msg); }
 function fail(scope, msg) { console.error(`  ✘ [${scope}] ${msg}`); }
 
-async function loadSupabaseCreds() {
-  const raw = await readFile(new URL('js/config.js', ROOT), 'utf8');
-  const urlMatch = raw.match(/SUPABASE_URL\s*=\s*'([^']+)'/);
-  const keyMatch = raw.match(/SUPABASE_ANON\s*=\s*'([^']+)'/);
-  return { url: urlMatch[1], key: keyMatch[1] };
-}
-
-async function fetchActiveProducts(creds) {
-  const url = `${creds.url}/rest/v1/products?select=id,slug,name,active&active=eq.true&order=sort_order.asc`;
-  const res = await fetch(url, { headers: { apikey: creds.key, Authorization: `Bearer ${creds.key}` } });
-  if (!res.ok) throw new Error(`Supabase a répondu ${res.status}`);
-  return res.json();
+// Produits actifs : instantané partagé data/catalogue.json (scripts/instantane-catalogue.mjs).
+async function fetchActiveProducts() {
+  return (await produitsActifs()).map(p => ({ id: p.id, slug: p.slug, name: p.name, active: p.active }));
 }
 
 function checkPageHtml(slug, html, errors) {
@@ -68,14 +60,13 @@ function checkPageHtml(slug, html, errors) {
 }
 
 async function main() {
-  const creds = await loadSupabaseCreds();
   log('▶ Vérification des fiches produit statiques');
 
   let active;
   try {
-    active = await fetchActiveProducts(creds);
+    active = await fetchActiveProducts();
   } catch (e) {
-    console.error(`Impossible de lire Supabase (${e.message}) — vérification limitée aux fichiers locaux.`);
+    console.error(`Impossible de lire le catalogue (${e.message}) — vérification limitée aux fichiers locaux.`);
     active = null;
   }
 

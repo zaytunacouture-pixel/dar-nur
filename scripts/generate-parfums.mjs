@@ -18,12 +18,13 @@
 // suit l'activation de son premier parfum. Une marque qui perd son dernier
 // parfum actif voit sa page supprimée (voir updateSitemap).
 //
-// Ne dépend PAS de js/config.js — utilise des variables d'environnement dédiées
-// au pipeline (PARFUMS_SUPABASE_URL / PARFUMS_SUPABASE_KEY).
+// Données : instantané partagé data/catalogue.json (scripts/instantane-catalogue.mjs),
+// plus aucune lecture directe de Supabase (plan B, incident du 29/11/2026).
 //
 // Aucune dépendance npm : utilise le fetch natif de Node (>=18).
 
 import { readFile, writeFile, mkdir, rm, appendFile } from 'node:fs/promises';
+import { produitsActifs, marquesActives } from './lib/catalogue.mjs';
 
 const ROOT = new URL('..', import.meta.url);
 const BRAND_TEMPLATE_PATH = new URL('parfums/_brand_template.html', ROOT);
@@ -37,9 +38,6 @@ const SITEMAP_PATH = new URL('sitemap.xml', ROOT);
 // nav.config.json ou de build-nav.mjs, aucun couplage de code entre les deux
 // générateurs (décision d'architecture Phase 3.6).
 const COMMON_NAV_ARTIFACT_PATH = new URL('partials/nav-common.generated.html', ROOT);
-
-const SUPABASE_URL = process.env.PARFUMS_SUPABASE_URL;
-const SUPABASE_KEY = process.env.PARFUMS_SUPABASE_KEY;
 
 function log(msg) { console.log(msg); }
 function fail(msg) {
@@ -168,23 +166,10 @@ function humanList(items) {
   return `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`;
 }
 
+// product_variants : nécessaire pour les parfums vendus en plusieurs contenances
+// (variant_axes contient 'contenance'), voir productFormats().
 async function fetchParfumsProducts() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) {
-    throw new Error('Variables PARFUMS_SUPABASE_URL / PARFUMS_SUPABASE_KEY manquantes (secrets GitHub Action non configurés).');
-  }
-  // product_variants : nécessaire pour les parfums vendus en plusieurs contenances
-  // (variant_axes contient 'contenance'), voir productFormats().
-  const url = `${SUPABASE_URL}/rest/v1/products?select=*,product_variants(*)&category_id=eq.parfums&active=eq.true&order=sort_order.asc,created_at.asc,slug.asc`;
-  const res = await fetch(url, {
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${SUPABASE_KEY}`,
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Supabase a répondu ${res.status} ${res.statusText}`);
-  }
-  return res.json();
+  return produitsActifs(p => p.category_id === 'parfums');
 }
 
 // Marques actives — table `brands` (voir supabase/sql/brands_migration.sql).
@@ -192,17 +177,7 @@ async function fetchParfumsProducts() {
 // d'affichage d'une marque. Une marque désactivée ici n'est simplement pas
 // retournée, donc jamais publiée, même si elle a encore des produits actifs.
 async function fetchActiveBrands() {
-  const url = `${SUPABASE_URL}/rest/v1/brands?select=*&active=eq.true&order=sort_order.asc,name.asc`;
-  const res = await fetch(url, {
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${SUPABASE_KEY}`,
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Supabase a répondu ${res.status} ${res.statusText} (table brands)`);
-  }
-  return res.json();
+  return marquesActives();
 }
 
 // Garde-fou central de l'architecture multi-marques : on ne publie jamais une
