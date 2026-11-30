@@ -30,8 +30,10 @@ on:
     branches: [main]
   workflow_run:
     workflows:
-      - "Régénère les fiches produit (Supabase → HTML statique)"
-      - "Régénère la page Parfums (Supabase → HTML statique)"
+      # Noms EXACTS (champ name:) de regenerate-product-pages.yml et de
+      # regenerate-parfums.yml : vérifiés par scripts/cloudflare/verifier-declencheurs.mjs.
+      - "Régénère le site (Supabase → HTML statique)"
+      - "Régénère le site — secours manuel (ancien « Régénère la page Parfums »)"
     types: [completed]
     branches: [main]
   workflow_dispatch: {}
@@ -91,8 +93,9 @@ jobs:
           echo "deployer=$deployer" >> "$GITHUB_OUTPUT"
           echo "Tête de main $sha, cible $cible, déploiement $deployer."
 
-      - name: Vérifier les fiches et les titres (hors ligne)
+      - name: Vérifier les fiches, les titres et les déclencheurs (hors ligne)
         run: |
+          node scripts/cloudflare/verifier-declencheurs.mjs
           node scripts/verify-product-pages.mjs
           node scripts/verify-page-titles.mjs
 
