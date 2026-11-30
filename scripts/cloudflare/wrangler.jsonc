@@ -1,0 +1,35 @@
+// Worker Cloudflare de dar-nur.fr : fichiers statiques seuls, sans script.
+// Aucune requête ne lance de code : les requêtes vers les fichiers statiques
+// sont gratuites et illimitées (https://developers.cloudflare.com/workers/platform/pricing/).
+//
+// dist/ est produit par scripts/cloudflare/assembler-dist.mjs (chemins relatifs
+// à ce fichier). Déploiement : .github/workflows/deploy-cloudflare.yml, jamais
+// à la main depuis un poste.
+//
+// Domaines personnalisés (dar-nur.fr) : volontairement absents jusqu'au
+// basculement (phase D) ; ils seront ajoutés ici dans la PR de basculement.
+{
+  "name": "dar-nur",
+  "compatibility_date": "2026-11-13",
+  "assets": {
+    "directory": "../../dist",
+    // Chaque fichier est servi à son chemin exact (/cgv.html, /miels/index.html),
+    // comme GitHub Pages. Les autres formes (/miels → 301 /miels/, /miels/, /cgv)
+    // sont décrites dans dist/_redirects, généré par l'assemblage.
+    "html_handling": "none",
+    // URL inconnue : dist/404.html avec le statut 404 (jamais l'accueil en 200).
+    "not_found_handling": "404-page"
+  },
+  // Production : ni sous-domaine workers.dev ni URL de version publiques.
+  "workers_dev": false,
+  "preview_urls": false,
+  "env": {
+    // Préproduction : https://dar-nur-preprod.<compte>.workers.dev, alimentée
+    // par main seulement, dist/_headers ajoute « X-Robots-Tag: noindex ».
+    "preprod": {
+      "name": "dar-nur-preprod",
+      "workers_dev": true,
+      "preview_urls": false
+    }
+  }
+}

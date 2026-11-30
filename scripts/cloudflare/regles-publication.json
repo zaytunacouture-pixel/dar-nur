@@ -1,0 +1,33 @@
+{
+  "_lisez_moi": "Règles lues par scripts/cloudflare/assembler-dist.mjs. Toute entrée ajoutée à json_publics rend ce fichier public. Retirer une ligne de non_publies seulement dans la PR qui publie la fiche, sur autorisation.",
+  "extensions_autorisees": ["html", "css", "js", "json", "xml", "txt", "ico", "png", "jpg", "jpeg", "webp", "avif", "gif", "svg", "woff", "woff2"],
+  "json_publics": ["data/catalogue.json", "data/search-index.json", "assets/catalogue/manifest.json"],
+  "obligatoires": ["index.html", "robots.txt", "sitemap.xml", "data/catalogue.json", "data/search-index.json", "favicon.ico"],
+  "dossiers_interdits": ["scripts", "supabase", "docs", "mockups", "partials", "node_modules", "vendor", "sauvegardes", "scratch", "backups", "site", "dist", "design_handoff_accueil", "design_handoff_collections", "supplier.local"],
+  "fichiers_interdits": ["CNAME", "audit_packs.js", "data/nav.config.json", "package.json", "package-lock.json", "supplier.config.local.json", "server.log"],
+  "extensions_interdites": ["md", "sql", "py", "mjs", "cjs", "ts", "sh", "ps1", "bat", "log", "yml", "yaml", "toml", "env", "pem", "key", "csv", "xlsx", "xls", "docx", "zip", "jsonc"],
+  "non_publies": [
+    { "prefixe": "assets/blvd-haussmann/", "reference": "/assets/blvd-haussmann/", "raison": "BLVD Haussmann V2.2, validée, non publiée" },
+    { "prefixe": "assets/charnel-absolu/", "reference": "/assets/charnel-absolu/", "raison": "Charnel Absolu V1, validée, non publiée" },
+    { "prefixe": "assets/rosa-vento/", "reference": "/assets/rosa-vento/", "raison": "Rosa Vento, conception non autorisée" },
+    { "prefixe": "assets/fragamour/", "reference": "/assets/fragamour/", "raison": "Fragamour, conception non autorisée" }
+  ],
+  "motifs_secrets": [
+    { "nom": "clé service_role Supabase (mot-clé)", "motif": "service_role" },
+    { "nom": "clé secrète Supabase", "motif": "sb_secret_[A-Za-z0-9_-]{10,}" },
+    { "nom": "clé Stripe", "motif": "\\b[sr]k_(live|test)_[A-Za-z0-9]{10,}" },
+    { "nom": "clé privée", "motif": "-----BEGIN [A-Z ]*PRIVATE KEY-----" },
+    { "nom": "jeton GitHub", "motif": "\\b(ghp|gho|ghs|ghu|ghr)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}" },
+    { "nom": "clé API Brevo", "motif": "xkeysib-[a-f0-9]{20,}" },
+    { "nom": "jeton Shopify Admin", "motif": "\\bshp(at|ss|ca|pa)_[a-f0-9]{20,}" },
+    { "nom": "clé AWS", "motif": "\\bAKIA[0-9A-Z]{16}\\b" },
+    { "nom": "jeton Cloudflare (variable)", "motif": "CLOUDFLARE_API_TOKEN\\s*[=:]\\s*['\"]?[A-Za-z0-9_-]{30,}" }
+  ],
+  "limites": {
+    "fichiers_max": 20000,
+    "taille_fichier_octets": 26214400,
+    "taille_fichier_alerte_octets": 10485760,
+    "redirections_statiques": 2000,
+    "produits_minimum": 100
+  }
+}
