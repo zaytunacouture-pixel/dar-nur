@@ -30,6 +30,14 @@
       "name": "dar-nur-preprod",
       "workers_dev": true,
       "preview_urls": false
+    },
+    // Recette : https://dar-nur-recette.<compte>.workers.dev, alimentée à la
+    // demande par une branche (workflow_dispatch, entrée « branche ») pour
+    // valider une correction AVANT sa fusion ; noindex comme la préproduction.
+    "recette": {
+      "name": "dar-nur-recette",
+      "workers_dev": true,
+      "preview_urls": false
     }
   }
 }
