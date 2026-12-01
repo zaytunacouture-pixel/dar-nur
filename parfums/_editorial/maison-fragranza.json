@@ -2,5 +2,12 @@
   "h1": "Maison Fragranza Paris",
   "title": "Maison Fragranza Paris : extraits de parfum | Dar Nūr",
   "ogTitle": "Maison Fragranza Paris, parfumerie de niche — Dar Nūr",
-  "metaDescription": "Maison Fragranza Paris, parfumerie de niche française née en 2024 : {{COUNT}} extraits unisexes de 100 ml, dont Charnel Absolu, édition limitée. Dès {{MIN_PRICE}}."
+  "metaDescription": "Maison Fragranza Paris, parfumerie de niche française née en 2024 : {{COUNT}} extraits unisexes de 100 ml, dont Charnel Absolu, édition limitée. Dès {{MIN_PRICE}}.",
+  "visuel": {
+    "source": "Media Kit officiel Maison Fragranza Paris, NOUVEAU CONTENU/JUILLET 2026/PUB/3.jpg (1080 × 1350), recadré sans retouche",
+    "anneau": "assets/maison-fragranza/collection-anneau-256.webp",
+    "carte": "assets/maison-fragranza/collection-carre-800.webp",
+    "partage": "assets/maison-fragranza/collection-partage.jpg",
+    "alt": "La collection Maison Fragranza Paris : BLVD Haussmann, Cœur Blanc, Santal Gourmand, Fragamour et Rosa Vento"
+  }
 }
