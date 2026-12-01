@@ -9,10 +9,12 @@ name: Déploie dar-nur.fr sur Cloudflare (fichiers statiques)
 #   absente        contrôle seul : assemblage de dist/, garde-fous, wrangler --dry-run.
 #                  Rien n'est envoyé à Cloudflare, aucun secret n'est lu.
 #   « preprod »    déploie le Worker dar-nur-preprod (workers.dev, X-Robots-Tag: noindex).
-#   « production » déploie le Worker dar-nur (dar-nur.fr, après le basculement DNS).
-# Secrets lus seulement pour déployer, dans l'environnement GitHub concerné :
-#   CLOUDFLARE_API_TOKEN (modèle « Edit Cloudflare Workers », limité au compte),
-#   CLOUDFLARE_ACCOUNT_ID.
+#   « production » déploie le Worker dar-nur et sa route dar-nur.fr/* (phase D2).
+#                  Retour arrière : voir retour-arriere-cloudflare.yml.
+# Secrets lus seulement pour déployer, dans l'environnement GitHub concerné
+# (production-cloudflare et preprod-cloudflare n'acceptent que main) :
+#   CLOUDFLARE_API_TOKEN (Workers sur le compte ; en production, « Workers
+#   Routes Write » sur la zone dar-nur.fr), CLOUDFLARE_ACCOUNT_ID.
 #
 # Déclencheurs :
 #   - push sur main : PR fusionnées et commits humains ;

@@ -1,0 +1,68 @@
+name: Retour arrière Cloudflare (route dar-nur.fr)
+
+# Retour arrière rapide de la phase D2, sans toucher au DNS :
+#   etat     lecture seule : liste les routes Worker de la zone dar-nur.fr.
+#   retirer  supprime la route « dar-nur.fr/* » du Worker dar-nur. Le trafic
+#            proxifié repart aussitôt vers l'origine de l'enregistrement A,
+#            185.199.108.153 (GitHub Pages), qui sert toujours main.
+#
+# Avant « retirer », poser CLOUDFLARE_DEPLOIEMENT=preprod (ou supprimer la
+# variable) : sinon le prochain déploiement de production recrée la route.
+#   gh variable set CLOUDFLARE_DEPLOIEMENT --body preprod
+#   gh workflow run retour-arriere-cloudflare.yml --ref main -f action=retirer
+# Rétablir Cloudflare : remettre CLOUDFLARE_DEPLOIEMENT=production puis relancer
+# deploy-cloudflare.yml (wrangler recrée la route).
+# Retour complet à l'état d'avant D2 : repasser les enregistrements A @ et
+# CNAME www en « DNS uniquement » dans le tableau de bord Cloudflare.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "etat (lecture seule) ou retirer (supprime la route dar-nur.fr/*)"
+        required: true
+        default: etat
+        type: choice
+        options: [etat, retirer]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retour-arriere-cloudflare
+  cancel-in-progress: false
+
+env:
+  ZONE_ID: e94d5b19521c857ac1aef45163f02dd5
+  MOTIF: dar-nur.fr/*
+  SCRIPT: dar-nur
+
+jobs:
+  route:
+    if: github.repository == 'zaytunacouture-pixel/dar-nur' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: production-cloudflare
+    steps:
+      - name: Routes de la zone, puis retrait si demandé
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Secret CLOUDFLARE_API_TOKEN absent."; exit 1; }
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
+          routes() { api "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/workers/routes" | jq -c '[.result[] | {id, pattern, script}]'; }
+          avant=$(routes); echo "Routes avant : $avant"
+          if [ "$ACTION" = retirer ]; then
+            for id in $(echo "$avant" | jq -r --arg m "$MOTIF" --arg s "$SCRIPT" '.[] | select(.pattern == $m and .script == $s) | .id'); do
+              api -X DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/workers/routes/$id" | jq -c '{success}'
+              echo "Route $id retirée à $(date -u +%H:%M:%S) UTC."
+            done
+            apres=$(routes); echo "Routes après : $apres"
+            if echo "$apres" | jq -e --arg m "$MOTIF" '.[] | select(.pattern == $m)' > /dev/null; then
+              echo "::error::La route $MOTIF est toujours présente."; exit 1
+            fi
+            echo "dar-nur.fr est servi par GitHub Pages au travers du proxy Cloudflare."
+          fi
