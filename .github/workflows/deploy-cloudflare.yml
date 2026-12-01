@@ -24,6 +24,15 @@ name: Déploie dar-nur.fr sur Cloudflare (fichiers statiques)
 # Toujours la tête de main, jamais un ancien commit. Un seul déploiement à la
 # fois (groupe deploy-cloudflare) ; le suivant en attente reprend la tête.
 # Ce workflow ne committe jamais (contents: read) : aucune boucle possible.
+#
+# Recette d'une branche (workflow_dispatch lancé depuis main, entrée « branche ») :
+# publie les fichiers de la branche sur le Worker dar-nur-recette (workers.dev,
+# noindex) pour valider une correction AVANT sa fusion. Ni la production ni la
+# préproduction ne sont touchées. Séparation stricte :
+#   - recette-controle, SANS secret : extrait la branche dans candidat/, la
+#     vérifie et assemble dist/ avec les outils de main ;
+#   - recette-deployer : ne lit que dist/ (artefact) et la configuration de
+#     main ; aucun code de la branche ne s'exécute à côté du jeton.
 
 on:
   push:
@@ -36,7 +45,13 @@ on:
       - "Régénère le site — secours manuel (ancien « Régénère la page Parfums »)"
     types: [completed]
     branches: [main]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      branche:
+        description: "Branche à publier sur la recette (dar-nur-recette). Vide : main sur la cible habituelle."
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -51,7 +66,7 @@ env:
 
 jobs:
   controle:
-    if: github.repository == 'zaytunacouture-pixel/dar-nur'
+    if: github.repository == 'zaytunacouture-pixel/dar-nur' && (github.event_name != 'workflow_dispatch' || inputs.branche == '')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -146,3 +161,97 @@ jobs:
             --config scripts/cloudflare/wrangler.jsonc \
             --env "${{ needs.controle.outputs.cible == 'preprod' && 'preprod' || '' }}" \
             --tag "${SHA:0:12}" --message "main ${SHA}"
+
+  recette-controle:
+    if: github.repository == 'zaytunacouture-pixel/dar-nur' && github.event_name == 'workflow_dispatch' && inputs.branche != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.candidat.outputs.sha }}
+    steps:
+      - name: Checkout de main (outils de contrôle et d'assemblage)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Valider la branche demandée
+        env:
+          BRANCHE: ${{ inputs.branche }}
+        run: |
+          if ! [[ "$BRANCHE" =~ ^[A-Za-z0-9._/-]+$ ]] || [ "$BRANCHE" = main ]; then
+            echo "::error::Branche « $BRANCHE » refusée : nom invalide, ou main (qui a sa propre cible)."
+            exit 1
+          fi
+          git ls-remote --exit-code --heads origin "refs/heads/$BRANCHE" > /dev/null || { echo "::error::Branche « $BRANCHE » introuvable sur le dépôt."; exit 1; }
+
+      - name: Checkout de la branche dans candidat/
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branche }}
+          path: candidat
+          persist-credentials: false
+
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Vérifier le candidat et assembler dist/ (préproduction, noindex)
+        id: candidat
+        run: |
+          (cd candidat && node scripts/verify-product-pages.mjs && node scripts/verify-page-titles.mjs)
+          node scripts/cloudflare/assembler-dist.mjs --racine candidat --sortie dist --preprod
+          mv candidat/dist dist
+          echo "sha=$(git -C candidat rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Candidat ${{ inputs.branche }} @ $(git -C candidat rev-parse --short HEAD)"
+
+      - name: Wrangler sans envoi (--dry-run)
+        run: npx --yes "wrangler@${WRANGLER_VERSION}" deploy --dry-run --config scripts/cloudflare/wrangler.jsonc --env recette
+
+      - name: Conserver dist/ pour le déploiement
+        uses: actions/upload-artifact@v4
+        with:
+          name: recette-dist
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  recette-deployer:
+    needs: recette-controle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: preprod-cloudflare
+    steps:
+      - name: Checkout de main (configuration Wrangler)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Récupérer dist/ assemblé par le contrôle
+        uses: actions/download-artifact@v4
+        with:
+          name: recette-dist
+          path: dist
+
+      - name: Déployer la recette
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SHA: ${{ needs.recette-controle.outputs.sha }}
+          BRANCHE: ${{ inputs.branche }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Secrets CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID absents de l'environnement : rien n'est déployé."
+            exit 1
+          fi
+          test -f dist/_headers && grep -q noindex dist/_headers || { echo "::error::dist/ sans en-tête noindex : déploiement refusé."; exit 1; }
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy \
+            --config scripts/cloudflare/wrangler.jsonc --env recette \
+            --tag "${SHA:0:12}" --message "recette ${BRANCHE} ${SHA}"
