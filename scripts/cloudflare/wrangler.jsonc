@@ -13,8 +13,10 @@
 // la route renvoie aussitôt le trafic vers GitHub Pages au travers du proxy, et
 // repasser l'enregistrement en « DNS uniquement » rétablit l'état d'avant D2.
 // zone_id plutôt que zone_name : le jeton n'a sur la zone que « Workers Routes
-// Write » (pas « Zone Read »). Les routes ne sont pas héritées par les
-// environnements preprod et recette.
+// Write » (pas « Zone Read »). ATTENTION : wrangler fait hériter « routes » aux
+// environnements ; preprod et recette déclarent donc "routes": [] (sinon leur
+// déploiement tenterait de s'approprier dar-nur.fr/*). Contrôlé par
+// test-assemblage.mjs.
 {
   "name": "dar-nur",
   "compatibility_date": "2026-11-13",
@@ -38,6 +40,7 @@
     // par main seulement, dist/_headers ajoute « X-Robots-Tag: noindex ».
     "preprod": {
       "name": "dar-nur-preprod",
+      "routes": [],
       "workers_dev": true,
       "preview_urls": false
     },
@@ -46,6 +49,7 @@
     // valider une correction AVANT sa fusion ; noindex comme la préproduction.
     "recette": {
       "name": "dar-nur-recette",
+      "routes": [],
       "workers_dev": true,
       "preview_urls": false
     }

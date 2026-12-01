@@ -102,5 +102,17 @@ for (const [nom, modifs, doitReussir, verif, extra = []] of cas) {
   if (!ok) echecs++;
   fs.rmSync(d, { recursive: true, force: true });
 }
-console.log(echecs ? `\n${echecs} cas en échec.` : `\nTous les cas passent (${cas.length + 1}).`);
+// Configuration Wrangler : wrangler fait hériter « routes » aux environnements.
+// Seule la production (niveau racine) porte la route dar-nur.fr ; preprod et
+// recette doivent déclarer "routes": [] explicitement.
+{
+  const brut = fs.readFileSync(path.join(ICI, 'wrangler.jsonc'), 'utf8');
+  const conf = JSON.parse(brut.replace(/^\s*\/\/.*$/gm, ''));
+  const prod = (conf.routes || []).map(r => r.pattern).join(',');
+  const envs = Object.entries(conf.env || {}).filter(([, e]) => !Array.isArray(e.routes) || e.routes.length);
+  const ok = prod === 'dar-nur.fr/*' && !envs.length;
+  console.log(`${ok ? '✔' : '✘'} wrangler.jsonc : route dar-nur.fr/* en production seule${envs.length ? ' — sans "routes": [] : ' + envs.map(([n]) => n).join(', ') : ''}`);
+  if (!ok) echecs++;
+}
+console.log(echecs ? `\n${echecs} cas en échec.` : `\nTous les cas passent (${cas.length + 2}).`);
 process.exit(echecs ? 1 : 0);
