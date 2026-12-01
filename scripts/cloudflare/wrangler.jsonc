@@ -6,11 +6,21 @@
 // à ce fichier). Déploiement : .github/workflows/deploy-cloudflare.yml, jamais
 // à la main depuis un poste.
 //
-// Domaines personnalisés (dar-nur.fr) : volontairement absents jusqu'au
-// basculement (phase D) ; ils seront ajoutés ici dans la PR de basculement.
+// Production (phase D2) : route Worker « dar-nur.fr/* » sur la zone dar-nur.fr,
+// plutôt qu'un domaine personnalisé. La route n'agit que sur le trafic proxifié :
+// la bascule consiste à passer l'enregistrement A existant (185.199.108.153,
+// GitHub Pages) en « proxifié » dans Cloudflare, sans jamais le supprimer. Retirer
+// la route renvoie aussitôt le trafic vers GitHub Pages au travers du proxy, et
+// repasser l'enregistrement en « DNS uniquement » rétablit l'état d'avant D2.
+// zone_id plutôt que zone_name : le jeton n'a sur la zone que « Workers Routes
+// Write » (pas « Zone Read »). Les routes ne sont pas héritées par les
+// environnements preprod et recette.
 {
   "name": "dar-nur",
   "compatibility_date": "2026-11-13",
+  "routes": [
+    { "pattern": "dar-nur.fr/*", "zone_id": "e94d5b19521c857ac1aef45163f02dd5" }
+  ],
   "assets": {
     "directory": "../../dist",
     // Chaque fichier est servi à son chemin exact (/cgv.html, /miels/index.html),
