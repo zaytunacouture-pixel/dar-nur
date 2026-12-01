@@ -23,7 +23,7 @@
 //
 // Aucune dépendance npm : utilise le fetch natif de Node (>=18).
 
-import { readFile, writeFile, mkdir, rm, appendFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, appendFile, access } from 'node:fs/promises';
 import { produitsActifs, marquesActives } from './lib/catalogue.mjs';
 
 const ROOT = new URL('..', import.meta.url);
@@ -355,6 +355,28 @@ async function loadEditorial(brandSlug, products) {
   };
 }
 
+// Visuel de marque hébergé dans le dépôt : clé "visuel" de parfums/_editorial/<slug>.json
+// ({ anneau, carte, partage, alt }). Prioritaire sur l'image de la table brands et sur
+// le premier parfum. Chemins locaux sous assets/ uniquement (aucune dépendance à
+// Supabase) ; un champ manquant ou un fichier absent fait échouer la génération
+// plutôt que de publier une image cassée.
+async function loadBrandVisual(brandSlug) {
+  let raw;
+  try { raw = await readFile(new URL(`parfums/_editorial/${brandSlug}.json`, ROOT), 'utf8'); }
+  catch (e) { if (e.code === 'ENOENT') return null; throw e; }
+  const visual = JSON.parse(raw).visuel;
+  if (!visual) return null;
+  const label = `parfums/_editorial/${brandSlug}.json (visuel)`;
+  for (const key of ['anneau', 'carte', 'partage', 'alt']) {
+    if (typeof visual[key] !== 'string' || !visual[key].trim()) throw new Error(`${label} : champ "${key}" manquant`);
+  }
+  for (const key of ['anneau', 'carte', 'partage']) {
+    if (!/^assets\/[a-z0-9/._-]+\.(webp|jpe?g|png|avif)$/.test(visual[key])) throw new Error(`${label} : "${key}" doit être un fichier local sous assets/`);
+    try { await access(new URL(visual[key], ROOT)); } catch { throw new Error(`${label} : fichier introuvable ${visual[key]}`); }
+  }
+  return visual;
+}
+
 async function renderBrandPage(group, allGroups, commonNav) {
   const { brandSlug, brandName, brandDescription, brandImageUrl, products } = group;
   const imgPrefix = '../../';
@@ -370,9 +392,12 @@ async function renderBrandPage(group, allGroups, commonNav) {
   const heroImages = Array.isArray(heroProduct.images) ? heroProduct.images.filter(Boolean) : [];
   const fallbackImageRelative = heroImages[0] ? resolveImagePath(imgPrefix, heroImages[0]) : `${imgPrefix}logo-dar-nur.png`;
   const fallbackImageAbsolute = heroImages[0] ? resolveImagePath('https://dar-nur.fr/', heroImages[0]) : 'https://dar-nur.fr/logo-dar-nur.png';
-  const heroImageRelative = brandImageUrl ? resolveImagePath(imgPrefix, brandImageUrl) : fallbackImageRelative;
-  const heroImageAbsolute = brandImageUrl ? resolveImagePath('https://dar-nur.fr/', brandImageUrl) : fallbackImageAbsolute;
-  const heroImageAlt = `${brandName} — Parfum Dar Nūr`;
+  const visual = group.localVisual;
+  const heroImageRelative = visual ? resolveImagePath(imgPrefix, visual.anneau)
+    : brandImageUrl ? resolveImagePath(imgPrefix, brandImageUrl) : fallbackImageRelative;
+  const heroImageAbsolute = visual ? resolveImagePath('https://dar-nur.fr/', visual.partage)
+    : brandImageUrl ? resolveImagePath('https://dar-nur.fr/', brandImageUrl) : fallbackImageAbsolute;
+  const heroImageAlt = visual ? visual.alt : `${brandName} — Parfum Dar Nūr`;
 
   const countLabel = pluralize(products.length, 'parfum');
   const metaDescription = `Découvrez les ${products.length} parfums ${brandName}${formatsText ? ` : disponibles en ${formatsText}` : ''}${minPrice != null ? `, à partir de ${minPrice.toFixed(0)} €` : ''}. Commandez sur WhatsApp.`;
@@ -439,12 +464,15 @@ function buildBrandCardHtml(group) {
   const minPrice = prices.length ? Math.min(...prices) : null;
   const images = Array.isArray(products[0].images) ? products[0].images.filter(Boolean) : [];
   const fallbackImg = images[0] ? resolveImagePath(imgPrefix, images[0]) : `${imgPrefix}logo-dar-nur.png`;
-  const img = brandImageUrl ? resolveImagePath(imgPrefix, brandImageUrl) : fallbackImg;
+  const visual = group.localVisual;
+  const img = visual ? resolveImagePath(imgPrefix, visual.carte)
+    : brandImageUrl ? resolveImagePath(imgPrefix, brandImageUrl) : fallbackImg;
+  const imgAlt = visual ? visual.alt : `${brandName} — Parfum Dar Nūr`;
   const priceLabel = minPrice != null ? `à partir de ${formatPriceLabel(minPrice)}` : 'Prix à compléter';
   const countLabel = pluralize(products.length, 'parfum');
 
   return `    <a class="card" href="/parfums/${esc(brandSlug)}/">
-      <div class="card-image"><img src="${esc(img)}" alt="${esc(brandName)} — Parfum Dar Nūr" loading="lazy" width="400" height="400"/></div>
+      <div class="card-image"><img src="${esc(img)}" alt="${esc(imgAlt)}" loading="lazy" width="400" height="400"/></div>
       <div class="card-body">
         <div class="cat-tag">Marque</div>
         <h3>${esc(brandName)}</h3>
@@ -679,6 +707,9 @@ async function main() {
     return;
   }
 
+  for (const group of groups) {
+    group.localVisual = await loadBrandVisual(group.brandSlug);
+  }
   for (const group of groups) {
     await renderBrandPage(group, groups, commonNav);
   }
